@@ -1,50 +1,152 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>H800 – Dashboard</title>
-<script src="https://cdn.tailwindcss.com"></script><script src="theme.js"></script><link rel="stylesheet" href="style.css"><style>.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid #eef2f3}.ch h3{font-weight:600;font-size:15px;color:#0f172a}.chip{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:500}#mRows td,#catRows td{padding:5px 0}thead th{padding-bottom:6px}</style><script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head>
+<script src="https://cdn.tailwindcss.com"></script><script src="theme.js"></script><link rel="stylesheet" href="style.css">
+<style>
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid #eef2f3}
+.ch h3{font-weight:600;font-size:15px;color:#0f172a}
+.chip{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:500}
+#mRows td,#catRows td{padding:6px 4px}
+thead th{padding-bottom:6px}
+.stat-btn{transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer;text-align:left}
+.stat-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,118,110,.12)}
+.stat-btn.ring-on{border-color:#0f766e;box-shadow:0 0 0 2px rgba(15,118,110,.25)}
+.seg{display:inline-flex;background:#f1f5f9;border-radius:8px;padding:2px;font-size:12px}
+.seg button{padding:3px 10px;border-radius:6px;color:#475569;font-weight:500;transition:all .15s}
+.seg button.on{background:#fff;color:#0f766e;box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head>
 <body class="bg-slate-50 text-slate-800"><div id="nav"></div>
 <main class="max-w-[1920px] lg:px-6 mx-auto p-3 space-y-4">
- <section class="hero"><p class="text-xs uppercase tracking-wider opacity-80">Public Health Inspector</p><h1 id="hName" class="text-2xl font-bold">Welcome</h1><p id="hSub" class="text-sm opacity-90"></p>
-  <div class="flex flex-wrap gap-2 mt-3"><a href="inspection.html" class="btn-w">＋ New inspection</a><a href="map.html" class="btn-g">🗺️ Map</a><a href="qrsheet.html" class="btn-g">🔲 All QR stickers</a><a href="setup.html" class="btn-g">⚙️ Setup</a></div></section>
+
+ <!-- Hero -->
+ <section class="hero">
+  <p class="text-xs uppercase tracking-wider opacity-80">Public Health Inspector</p>
+  <h1 id="hName" class="text-2xl font-bold">Welcome</h1>
+  <p id="hSub" class="text-sm opacity-90"></p>
+  <div class="flex flex-wrap gap-2 mt-3">
+   <a href="inspection.html" class="btn-w">＋ New inspection</a>
+   <a href="map.html" class="btn-g">🗺️ Map</a>
+   <a href="qrsheet.html" class="btn-g">🔲 All QR stickers</a>
+   <a href="setup.html" class="btn-g">⚙️ Setup</a>
+  </div>
+ </section>
+
  <div id="welcome"></div>
+ <div id="alertBar"></div>
+
+ <!-- Interactive Stat Cards -->
  <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="stats"></div>
 
+ <!-- Row 1: Yearly Progress + Grade Split -->
  <div class="grid xl:grid-cols-12 gap-4 items-stretch">
- <div class="card xl:col-span-8 flex flex-col">
-  <div class="ch"><h3>📈 Yearly progress</h3><select id="yr" class="border rounded-lg px-2 py-1 text-sm bg-white"></select></div>
-  <div class="p-4 flex-1"><div class="h-72"><canvas id="cM"></canvas></div></div>
-  <div class="border-t px-4 py-3 overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th class="py-1">Month</th><th class="py-1">Visits</th><th class="py-1">Avg %</th><th class="py-1">A</th><th class="py-1">B</th><th class="py-1">C</th><th class="py-1">D</th></tr></thead><tbody id="mRows" class="divide-y"></tbody></table></div>
- </div>
- <div class="card xl:col-span-4 flex flex-col">
-  <div class="ch"><h3>🎯 Grade split</h3><span id="gYr" class="text-xs text-slate-500"></span></div>
-  <div class="p-4 flex-1 flex flex-col justify-center"><div class="h-56"><canvas id="cG"></canvas></div><div id="gLeg" class="grid grid-cols-2 gap-2 mt-4 text-sm"></div></div>
- </div>
-</div>
+  <div class="card xl:col-span-8 flex flex-col">
+   <div class="ch flex-wrap">
+    <h3>📈 Yearly progress</h3>
+    <div class="flex items-center gap-2">
+     <div class="seg"><button id="ym_c" class="on" onclick="togY('c')">Chart</button><button id="ym_t" onclick="togY('t')">Table</button></div>
+     <select id="yr" class="border rounded-lg px-2 py-1 text-sm bg-white"></select>
+    </div>
+   </div>
+   <div id="yChartBox" class="p-4 flex-1"><div class="h-72"><canvas id="cM"></canvas></div></div>
+   <div id="yTableBox" class="hidden p-4 flex-1 overflow-x-auto">
+    <table class="w-full text-xs text-left"><thead class="border-b"><tr><th class="py-1">Month</th><th class="py-1">Visits</th><th class="py-1">Avg %</th><th class="py-1">A</th><th class="py-1">B</th><th class="py-1">C</th><th class="py-1">D</th></tr></thead><tbody id="mRows" class="divide-y"></tbody></table>
+   </div>
+  </div>
 
-<div class="grid xl:grid-cols-12 gap-4 items-stretch">
- <div class="card xl:col-span-7 flex flex-col">
-  <div class="ch flex-wrap"><h3>⏰ Visits due</h3><div id="dueF" class="flex flex-wrap gap-1 text-xs"></div></div>
-  <div class="overflow-x-auto flex-1"><table class="w-full text-sm text-left"><thead class="bg-slate-50"><tr><th class="p-2 pl-4">Premise</th><th class="p-2">Grade</th><th class="p-2 hs">Last visit</th><th class="p-2">Next due</th><th class="p-2">Days</th><th class="p-2"></th></tr></thead><tbody id="dueRows" class="divide-y"></tbody></table></div>
+  <div class="card xl:col-span-4 flex flex-col">
+   <div class="ch"><h3>🎯 Grade split</h3><span id="gYr" class="text-xs text-slate-500"></span></div>
+   <div class="p-4 flex-1 flex flex-col justify-center">
+    <div class="h-52"><canvas id="cG"></canvas></div>
+    <div id="gLeg" class="grid grid-cols-2 gap-2 mt-4 text-sm"></div>
+   </div>
+  </div>
  </div>
- <div class="card xl:col-span-5 flex flex-col">
-  <div class="ch"><h3>🏷️ Premises by category</h3><span class="text-xs text-slate-500">latest grade</span></div>
-  <div class="p-4"><div class="h-56"><canvas id="cC"></canvas></div></div>
-  <div class="border-t px-4 py-3 overflow-x-auto mt-auto"><table class="w-full text-xs text-left"><thead><tr><th class="py-1">Category</th><th class="py-1">Premises</th><th class="py-1">Avg %</th><th class="py-1">A</th><th class="py-1">B</th><th class="py-1">C</th><th class="py-1">D</th></tr></thead><tbody id="catRows" class="divide-y"></tbody></table></div>
- </div>
-</div>
 
- <div class="card"><div class="ch flex-wrap"><h3>🏪 All premises</h3>
-  <div class="flex gap-2"><input id="q" placeholder="Search..." class="border rounded px-2 py-1 text-sm"><button onclick="exportCSV()" class="text-sm border rounded px-2 py-1">Export CSV</button><button id="pubAll" onclick="pubAll()" class="hidden text-sm border rounded px-2 py-1">🌐 Publish all</button></div></div>
-  <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50"><tr><th class="p-2">Premise</th><th class="p-2 hs">Cat.</th><th class="p-2 hs">Date</th><th class="p-2">Score</th><th class="p-2">Grade</th><th class="p-2">Next due</th><th class="p-2"></th></tr></thead><tbody id="rows" class="divide-y"></tbody></table></div></div>
+ <!-- Row 2: Visits Due + Section Health + Category Breakdown -->
+ <div class="grid xl:grid-cols-12 gap-4 items-stretch">
+  <div id="dueCard" class="card xl:col-span-7 flex flex-col">
+   <div class="ch flex-wrap"><h3>⏰ Visits due</h3><div id="dueF" class="flex flex-wrap gap-1 text-xs"></div></div>
+   <div class="overflow-x-auto flex-1">
+    <table class="w-full text-sm text-left"><thead class="bg-slate-50"><tr><th class="p-2 pl-4">Premise</th><th class="p-2">Grade</th><th class="p-2 hs">Last visit</th><th class="p-2">Next due</th><th class="p-2">Days</th><th class="p-2"></th></tr></thead><tbody id="dueRows" class="divide-y"></tbody></table>
+   </div>
+  </div>
+
+  <div class="xl:col-span-5 flex flex-col gap-4">
+   <!-- Section-wise Average (Weakest Area) -->
+   <div class="card flex flex-col">
+    <div class="ch"><h3>🩺 Section health (H800 avg)</h3><span id="weakTag" class="text-xs"></span></div>
+    <div id="secBars" class="p-4 space-y-2.5 text-xs"></div>
+   </div>
+
+   <!-- Category Breakdown -->
+   <div class="card flex flex-col flex-1">
+    <div class="ch">
+     <h3>🏷️ Premises by category</h3>
+     <div class="seg"><button id="cm_c" class="on" onclick="togC('c')">Chart</button><button id="cm_t" onclick="togC('t')">Table</button></div>
+    </div>
+    <div id="cChartBox" class="p-4 flex-1"><div class="h-52"><canvas id="cC"></canvas></div></div>
+    <div id="cTableBox" class="hidden p-4 flex-1 overflow-x-auto">
+     <table class="w-full text-xs text-left"><thead class="border-b"><tr><th class="py-1">Category</th><th class="py-1">Premises</th><th class="py-1">Avg %</th><th class="py-1">A</th><th class="py-1">B</th><th class="py-1">C</th><th class="py-1">D</th></tr></thead><tbody id="catRows" class="divide-y"></tbody></table>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <!-- Row 3: All Premises with Grade Pills + Category Filter -->
+ <div id="allCard" class="card">
+  <div class="ch flex-wrap">
+   <div class="flex items-center gap-2 flex-wrap">
+    <h3>🏪 All premises</h3>
+    <span id="showCnt" class="text-xs text-slate-500"></span>
+   </div>
+   <div class="flex flex-wrap gap-2 items-center">
+    <div id="gPills" class="flex gap-1 text-xs"></div>
+    <select id="fCat" class="border rounded-lg px-2 py-1 text-sm bg-white"></select>
+    <input id="q" placeholder="Search premise / owner..." class="border rounded-lg px-2.5 py-1 text-sm w-44 sm:w-52">
+    <button onclick="exportCSV()" class="text-sm border rounded-lg px-2.5 py-1 hover:bg-slate-50">⬇ CSV</button>
+    <button id="pubAll" onclick="pubAll()" class="hidden text-sm border rounded-lg px-2.5 py-1 hover:bg-slate-50">🌐 Publish all</button>
+   </div>
+  </div>
+  <div class="overflow-x-auto">
+   <table class="w-full text-sm text-left">
+    <thead class="bg-slate-50"><tr><th class="p-2 pl-4">Premise</th><th class="p-2 hs">Cat.</th><th class="p-2 hs">Date</th><th class="p-2">Score</th><th class="p-2">Grade</th><th class="p-2">Next due</th><th class="p-2"></th></tr></thead>
+    <tbody id="rows" class="divide-y"></tbody>
+   </table>
+  </div>
+ </div>
 </main>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="common.js"></script>
 <script>
-let dueF='q',cM,cG,cC;
+let dueF='q',fGrade='all',cM,cG,cC;
 Chart.defaults.font.family="'Segoe UI',system-ui,sans-serif";Chart.defaults.font.size=12;Chart.defaults.color='#64748b';Chart.defaults.borderColor='#eef2f7';Chart.defaults.plugins.legend.labels.usePointStyle=true;Chart.defaults.plugins.legend.labels.boxWidth=8;
 const CATS=[['FF','Food Factory'],['HT','Hotel'],['BK','Bakery'],['TS','Tea kiosk / snack bar'],['DS','Grocery'],['SM','Supermarket'],['OT','Others']];
 const DF=[['over','Overdue'],['week','This week'],['month','This month'],['q','Next 3 months'],['all','All']];
 const badge=g=>`<span class="px-2 py-0.5 rounded-full text-xs font-bold ${G[g].cls}">${g}</span>`;
 const okf=(f,d)=>f==='over'?d<0:f==='week'?d>=0&&d<=7:f==='month'?d>=0&&d<=30:f==='q'?d>=0&&d<=90:true;
+
+function togY(m){
+ $('yChartBox').classList.toggle('hidden',m!=='c');$('yTableBox').classList.toggle('hidden',m!=='t');
+ $('ym_c').classList.toggle('on',m==='c');$('ym_t').classList.toggle('on',m==='t');
+}
+function togC(m){
+ $('cChartBox').classList.toggle('hidden',m!=='c');$('cTableBox').classList.toggle('hidden',m!=='t');
+ $('cm_c').classList.toggle('on',m==='c');$('cm_t').classList.toggle('on',m==='t');
+}
+function filterGrade(g,scroll){
+ fGrade=(fGrade===g&&g!=='all')?'all':g;
+ render();
+ if(scroll)$('allCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function jumpOverdue(){
+ dueF='over';due();
+ $('dueCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
 function due(){
  const A=latest().map(r=>({r,d:daysTo(r.next)}));
  $('dueF').innerHTML=DF.map(f=>{const n=A.filter(x=>okf(f[0],x.d)).length;return `<button onclick="dueF='${f[0]}';due()" class="px-2.5 py-1 rounded-full border ${dueF===f[0]?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-600 hover:bg-slate-50'}">${f[1]} <b class="${dueF===f[0]?'':f[0]==='over'&&n?'text-rose-600':''}">${n}</b></button>`}).join('');
@@ -53,6 +155,26 @@ function due(){
   <td class="p-2">${r.next}</td><td class="p-2"><span class="chip ${d<0?'bg-rose-50 text-rose-600':d<=7?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-600'}">${d<0?-d+' d overdue':d===0?'today':d+' d'}</span></td>
   <td class="p-2 whitespace-nowrap text-right pr-4"><a class="chip bg-emerald-50 text-emerald-700 mr-1" href="inspection.html?shop=${sidOf(r)}">Inspect</a><a class="chip bg-sky-50 text-sky-700" href="shop.html?sid=${sidOf(r)}">Shop</a></td></tr>`).join('')||'<tr><td colspan="6" class="p-10 text-center text-slate-400"><div class="text-3xl mb-1">✅</div>Nothing due in this range.</td></tr>';
 }
+
+function secHealth(){
+ const L=latest();
+ if(!L.length){$('secBars').innerHTML='<p class="text-slate-400 text-center py-4">No inspections yet.</p>';$('weakTag').textContent='';return}
+ const stats=SECS.map(s=>{
+  const vals=L.map(r=>secPct(r,s)).filter(v=>v!=null);
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  return {s,avg};
+ });
+ const valid=stats.filter(x=>x.avg!=null);
+ const weakest=valid.length?valid.reduce((a,b)=>a.avg<b.avg?a:b):null;
+ $('weakTag').innerHTML=weakest?`<span class="chip bg-rose-50 text-rose-600">Lowest: ${weakest.s.t.split('.')[1].trim()} (${weakest.avg.toFixed(0)}%)</span>`:'';
+ $('secBars').innerHTML=stats.map(({s,avg})=>{
+  const p=avg==null?0:Math.round(avg);
+  const col=avg==null?'#cbd5e1':p>=75?'#10b981':p>=50?'#f59e0b':p>=25?'#ea580c':'#e11d48';
+  return `<div><div class="flex justify-between mb-1"><span class="font-medium text-slate-700">${s.t}</span><b style="color:${col}">${avg==null?'–':p+'%'}</b></div>
+   <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${p}%;background:${col}"></div></div></div>`;
+ }).join('');
+}
+
 function year(){
  const y=$('yr').value,R=recs.filter(r=>r.date.startsWith(y)),mo=[...Array(12)].map(()=>[]);
  R.forEach(r=>mo[+r.date.slice(5,7)-1].push(r));
@@ -66,38 +188,64 @@ function year(){
   plugins:[{id:'ctr',afterDraw(c){const {ctx,chartArea:a}=c,x=(a.left+a.right)/2,y=(a.top+a.bottom)/2;ctx.save();ctx.textAlign='center';ctx.fillStyle='#0f172a';ctx.font='700 30px Segoe UI';ctx.fillText(tot,x,y+6);ctx.fillStyle='#64748b';ctx.font='12px Segoe UI';ctx.fillText('premises',x,y+24);ctx.restore()}}]});
  $('gYr').textContent=y;
  $('gLeg').innerHTML=GRADES.map((x,i)=>`<div class="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><span class="w-2.5 h-2.5 rounded-full flex-none" style="background:${x.col}"></span><b>${x.g}</b><span class="text-xs text-slate-500 truncate">${x.name}</span><b class="ml-auto">${cnt[i]}</b></div>`).join('');
- const row=(l,a,b)=>`<tr${b?' class="font-semibold"':''}><td>${l}</td><td>${a.length}</td><td>${avg(a)??'–'}</td>${GRADES.map(x=>`<td>${a.filter(r=>r.grade===x.g).length}</td>`).join('')}</tr>`;
- $('mRows').innerHTML=R.length?mo.map((a,i)=>a.length?row(mn[i],a):'').join('')+row('Total '+y,R,1):'<tr><td colspan="7" class="py-3 text-center text-slate-400">No visits in '+y+'.</td></tr>';
+ const row=(l,a,b)=>`<tr${b?' class="font-semibold bg-slate-50"':''}><td>${l}</td><td>${a.length}</td><td>${avg(a)??'–'}</td>${GRADES.map(x=>`<td>${a.filter(r=>r.grade===x.g).length}</td>`).join('')}</tr>`;
+ $('mRows').innerHTML=R.length?mo.map((a,i)=>a.length?row(mn[i],a):'').join('')+row('Total '+y,R,1):'<tr><td colspan="7" class="py-6 text-center text-slate-400">No visits in '+y+'.</td></tr>';
 }
+
 function catChart(){
  const L=latest(),rows=CATS.map(([k,n])=>{const a=L.filter(r=>r.cat===k);return {k,n,a,avg:a.length?+(a.reduce((s,r)=>s+r.pct,0)/a.length).toFixed(1):null}}).filter(x=>x.a.length);
  cC&&cC.destroy();
- cC=new Chart($('cC'),{type:'bar',data:{labels:rows.map(x=>x.n),datasets:GRADES.map(g=>({label:'Grade '+g.g,data:rows.map(x=>x.a.filter(r=>r.grade===g.g).length),backgroundColor:g.col,borderRadius:4,maxBarThickness:26}))},
+ cC=new Chart($('cC'),{type:'bar',data:{labels:rows.map(x=>x.n),datasets:GRADES.map(g=>({label:'Grade '+g.g,data:rows.map(x=>x.a.filter(r=>r.grade===g.g).length),backgroundColor:g.col,borderRadius:4,maxBarThickness:24}))},
   options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end'}},scales:{x:{stacked:true,beginAtZero:true,ticks:{precision:0}},y:{stacked:true,grid:{display:false}}}}});
- const row=(l,a,v,b)=>`<tr${b?' class="font-semibold"':''}><td>${l}</td><td>${a.length}</td><td>${v??'–'}</td>${GRADES.map(g=>`<td>${a.filter(r=>r.grade===g.g).length}</td>`).join('')}</tr>`;
- $('catRows').innerHTML=rows.length?rows.map(x=>row(x.n+' <span class="text-slate-400">('+x.k+')</span>',x.a,x.avg)).join('')+row('Total',L,L.length?+(L.reduce((s,r)=>s+r.pct,0)/L.length).toFixed(1):null,1):'<tr><td colspan="7" class="py-3 text-center text-slate-400">No inspections yet.</td></tr>';
+ const row=(l,a,v,b)=>`<tr${b?' class="font-semibold bg-slate-50"':''}><td>${l}</td><td>${a.length}</td><td>${v??'–'}</td>${GRADES.map(g=>`<td>${a.filter(r=>r.grade===g.g).length}</td>`).join('')}</tr>`;
+ $('catRows').innerHTML=rows.length?rows.map(x=>row(x.n+' <span class="text-slate-400">('+x.k+')</span>',x.a,x.avg)).join('')+row('Total',L,L.length?+(L.reduce((s,r)=>s+r.pct,0)/L.length).toFixed(1):null,1):'<tr><td colspan="7" class="py-6 text-center text-slate-400">No inspections yet.</td></tr>';
 }
+
 function render(){
- const L=latest();
- const st=(ic,bg,t,v,c)=>`<div class="card stat p-3 flex items-center gap-3"><div class="ic" style="background:${bg};color:${c}">${ic}</div><div><p class="text-[11px] text-slate-500">${t}</p><p class="text-2xl font-bold" style="color:${c}">${v}</p></div></div>`;
- $('stats').innerHTML=st('🏪','#ccfbf1','Premises',L.length,'#0f766e')+GRADES.map(x=>st(x.g,x.col+'33',`Grade ${x.g} · ${rangeTxt(x.g)}`,L.filter(r=>r.grade===x.g).length,x.col)).join('');
- const q=$('q').value.toLowerCase();
- $('rows').innerHTML=L.filter(r=>(r.name+r.owner+(r.addr||'')).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="hover:bg-slate-50"><td class="p-2 font-medium">${esc(r.name)}<div class="text-xs text-slate-500">${esc(r.owner)}</div></td><td class="p-2 hs">${r.cat}</td><td class="p-2 hs">${r.date}</td><td class="p-2">${r.pct}%</td><td class="p-2">${badge(r.grade)}</td>
-  <td class="p-2 ${r.next<today()?'text-rose-600 font-semibold':''}">${r.next}</td><td class="p-2 whitespace-nowrap"><a class="chip bg-emerald-50 text-emerald-700 mr-1" href="shop.html?sid=${sidOf(r)}">Progress / QR</a><a class="chip bg-sky-50 text-sky-700 mr-1" href="report.html?id=${r.id}">Report</a><a class="chip bg-slate-100 text-slate-700" href="inspection.html?shop=${sidOf(r)}">Inspect</a></td></tr>`).join('')
-  ||'<tr><td colspan="7" class="p-6 text-center text-slate-400">No inspections yet – use “New Inspection”.</td></tr>';
+ const L=latest(),tot=L.length||1;
+ const st=(key,ic,bg,t,v,c,pct)=>`<button onclick="filterGrade('${key}',true)" class="card stat stat-btn p-3 flex flex-col gap-2 ${fGrade===key?'ring-on':''}">
+  <div class="flex items-center gap-3 w-full"><div class="ic" style="background:${bg};color:${c}">${ic}</div>
+   <div class="min-w-0 flex-1"><p class="text-[11px] text-slate-500 truncate">${t}</p>
+    <div class="flex items-baseline gap-1.5"><p class="text-2xl font-bold" style="color:${c}">${v}</p>${pct!=null?`<span class="text-xs text-slate-400 font-medium">${pct}%</span>`:''}</div>
+   </div></div>
+  ${pct!=null?`<div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${c}"></div></div>`:`<div class="h-1.5 w-full bg-emerald-50 rounded-full"></div>`}
+ </button>`;
+ $('stats').innerHTML=st('all','🏪','#ccfbf1','All Premises',L.length,'#0f766e',null)+GRADES.map(x=>{
+  const n=L.filter(r=>r.grade===x.g).length;
+  return st(x.g,x.g,x.col+'26',`Grade ${x.g} · ${rangeTxt(x.g)}`,n,x.col,L.length?Math.round(n/tot*100):0);
+ }).join('');
+
+ // Grade filter pills
+ $('gPills').innerHTML=['all',...GRADES.map(x=>x.g)].map(g=>{
+  const on=fGrade===g;
+  const sty=on?(g==='all'?'background:#0f766e;color:#fff;border-color:#0f766e':`background:${G[g].col};color:#fff;border-color:${G[g].col}`):'';
+  return `<button onclick="filterGrade('${g}',false)" class="px-2.5 py-1 rounded-lg border font-semibold ${on?'':'bg-white text-slate-600 hover:bg-slate-50'}" style="${sty}">${g==='all'?'All':g}</button>`;
+ }).join('');
+
+ const q=$('q').value.toLowerCase(),fc=$('fCat').value;
+ const filtered=L.filter(r=>(fGrade==='all'||r.grade===fGrade)&&(fc==='all'||r.cat===fc)&&(r.name+r.owner+(r.addr||'')).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ $('showCnt').textContent=`(${filtered.length} of ${L.length})`;
+ $('rows').innerHTML=filtered.map(r=>`<tr class="hover:bg-slate-50"><td class="p-2 pl-4 font-medium">${esc(r.name)}<div class="text-xs text-slate-500">${esc(r.owner)}</div></td><td class="p-2 hs">${r.cat}</td><td class="p-2 hs">${r.date}</td><td class="p-2">${r.pct}%</td><td class="p-2">${badge(r.grade)}</td>
+  <td class="p-2 ${r.next<today()?'text-rose-600 font-semibold':''}">${r.next}</td><td class="p-2 whitespace-nowrap text-right pr-4"><a class="chip bg-emerald-50 text-emerald-700 mr-1" href="shop.html?sid=${sidOf(r)}">Progress / QR</a><a class="chip bg-sky-50 text-sky-700 mr-1" href="report.html?id=${r.id}">Report</a><a class="chip bg-slate-100 text-slate-700" href="inspection.html?shop=${sidOf(r)}">Inspect</a></td></tr>`).join('')
+  ||'<tr><td colspan="7" class="p-8 text-center text-slate-400">No matching premises found.</td></tr>';
 }
+
 async function pubAll(){let n=0;try{for(const r of latest()){await publishShop(sidOf(r));n++}alert(n+' shop(s) published to the public / owner views.')}catch(e){alert('Failed: '+e.message)}}
 function exportCSV(){
  const h=['Date','Premise','Category','Address','Owner','NIC','Tel','Total','Denominator','Percent','Grade','NextDue','Remark'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const csv=[h.join(',')].concat(recs.map(r=>[r.date,r.name,r.cat,r.addr,r.owner,r.nic,r.tel,r.total,r.denom,r.pct,r.grade,r.next,r.remark].map(q).join(','))).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='h800_records.csv';a.click();
 }
+
 boot('d',()=>{
  const ys=[...new Set(recs.map(r=>r.date.slice(0,4)).concat(today().slice(0,4)))].sort().reverse();
- $('yr').innerHTML=ys.map(y=>`<option>${y}</option>`).join('');$('yr').onchange=year;$('q').oninput=render;
- render();due();year();catChart();if(FB_ON)$('pubAll').classList.remove('hidden');
+ $('yr').innerHTML=ys.map(y=>`<option>${y}</option>`).join('');$('yr').onchange=year;
+ $('fCat').innerHTML='<option value="all">All categories</option>'+CATS.map(([k,n])=>`<option value="${k}">${n} (${k})</option>`).join('');
+ $('fCat').onchange=render;$('q').oninput=render;
+ render();due();year();catChart();secHealth();if(FB_ON)$('pubAll').classList.remove('hidden');
  const S=window.H800_SET||{},L=latest(),ov=L.filter(r=>daysTo(r.next)<0).length,wk=L.filter(r=>{const d=daysTo(r.next);return d>=0&&d<=7}).length;
  $('hName').textContent=S.phi||'Welcome';$('hSub').textContent=(S.office?S.office+' · ':'')+`${L.length} premises · ${wk} due this week · ${ov} overdue`;
+ if(ov)$('alertBar').innerHTML=`<div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-rose-800"><span>⚠️ <b>${ov} premise${ov>1?'s are':' is'} overdue</b> for re-inspection.</span><button onclick="jumpOverdue()" class="bg-rose-600 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-rose-700">View overdue →</button></div>`;
  if(!S.office&&!FB_ON)$('welcome').innerHTML='<div class="card p-4 border-amber-300"><b>👋 First time here?</b> Open <a class="text-emerald-700 underline" href="setup.html">Setup</a> to add your area name, Firebase and area GeoJSON – takes 2 minutes.</div>';
 });
 </script></body></html>
