@@ -1,44 +1,111 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>H800 Report</title>
 <style>
-@page{size:A4;margin:12mm}
-body{font-family:Arial,sans-serif;font-size:11px;color:#000;margin:0;background:#eee}
-.bar{background:#065f46;color:#fff;padding:8px;display:flex;gap:8px;align-items:center}.bar button,.bar a{background:#fff;color:#065f46;border:0;padding:6px 12px;border-radius:4px;cursor:pointer;text-decoration:none;font-size:13px}
-.page{background:#fff;width:186mm;margin:10px auto;padding:8mm;box-sizing:content-box}
-h1{font-size:15px;text-align:center;margin:0 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:3px 5px;vertical-align:middle}
-.sec td{background:#e5e7eb;font-weight:bold}.c{text-align:center}.sel{display:inline-block;min-width:14px;border:1.5px solid #000;border-radius:50%;padding:0 3px;font-weight:bold}.na{color:#666;font-style:italic}
-.hd td{border:0;padding:2px 0}.sig{margin-top:22px;display:flex;justify-content:space-between}
-@media print{body{background:#fff}.bar{display:none}.page{margin:0;padding:0;width:auto;page-break-after:always}}
+@page{size:A4;margin:8mm}
+body{font-family:Arial,sans-serif;font-size:9.5px;color:#000;margin:0;background:#eee;line-height:1.25}
+.bar{background:#065f46;color:#fff;padding:8px;display:flex;gap:8px;align-items:center}
+.bar button,.bar a{background:#fff;color:#065f46;border:0;padding:6px 12px;border-radius:4px;cursor:pointer;text-decoration:none;font-size:13px}
+.page{background:#fff;width:194mm;margin:10px auto;padding:6mm;box-sizing:border-box}
+h1{font-size:13.5px;text-align:center;margin:0 0 4px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #000;padding:2px 3px;vertical-align:middle}
+.sec td{background:#e5e7eb;font-weight:bold}
+.c{text-align:center}
+.sel{display:inline-block;min-width:11px;border:1.3px solid #000;border-radius:50%;padding:0 2px;font-weight:bold;line-height:1.15}
+.na{color:#666;font-style:italic;font-size:8.5px}
+.dim{color:#9ca3af}
+.hd td{border:0;padding:1.5px 0;font-size:10px}
+.dt{font-size:8.5px;font-weight:normal;display:block;margin-top:1px}
+.rem{margin-top:5px}
+.rem td,.rem th{font-size:9px;padding:2px 4px}
+@media print{
+ body{background:#fff}
+ .bar{display:none}
+ .page{margin:0;padding:0;width:auto;page-break-after:always;break-after:page}
+ .page:last-child{page-break-after:auto;break-after:auto}
+}
 </style></head><body>
 <div class="bar"><b>H800 report</b><button onclick="window.print()">Print / Save as PDF</button><button onclick="dl()">Download HTML</button><a id="back">Back</a></div>
 <div id="nav" style="display:none"></div><div id="rep"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script>
 <script src="common.js"></script>
 <script>
+const MAX_COLS=6;
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,'')],{type:'text/html'}));a.download='H800-report.html';a.click()}
 boot('',()=>{
- const r=recs.find(x=>x.id===+new URLSearchParams(location.search).get('id'));
+ const id=+new URLSearchParams(location.search).get('id');
+ const r=recs.find(x=>x.id===id);
  if(!r){$('rep').innerHTML='<div class="page">Record not found.</div>';return}
- $('back').href='shop.html?sid='+sidOf(r);
- const g=G[r.grade];let body='';
+ const sid=sidOf(r);
+ $('back').href='shop.html?sid='+sid;
+
+ // Chronological list up to the selected inspection, sliding window of latest 6
+ const all=shopRecs(sid);
+ const idx=all.findIndex(x=>x.id===r.id);
+ const upto=idx>=0?all.slice(0,idx+1):all;
+ const start=Math.max(0,upto.length-MAX_COLS);
+ const shown=upto.slice(start);
+ const slots=Array.from({length:MAX_COLS},(_,i)=>shown[i]||null);
+ const phiName=esc((window.H800_SET||{}).phi||'');
+
+ // Header row for the 6 inspection columns
+ const colHeads=slots.map((rec,i)=>{
+  const num=ord(start+i+1);
+  return `<th class="c" style="width:11%">${num}<span class="dt">${rec?rec.date:'&nbsp;'}</span></th>`;
+ }).join('');
+
+ let body='';
  SECS.forEach(s=>{
-  const off=(r.on&&r.on[s.id]===false)||s.items.every(i=>r.marks[i[0]]==null);let t=0;
-  body+=`<tr class="sec"><td colspan="3">${s.t}${off?' <span class="na">(not inspected)</span>':''}</td></tr>`;
-  s.items.forEach(i=>{const v=r.marks[i[0]];if(v!=null)t+=v;
-   const scale=i[2].map(o=>o[0]).sort((a,b)=>a-b).map(n=>n===v?`<span class="sel">${n}</span>`:n).join(' / ');
-   body+=`<tr><td>${i[1]}</td><td class="c">${v==null?'<span class="na">N/A</span>':scale}</td><td class="c"><b>${v==null?'–':v}</b></td></tr>`});
-  body+=`<tr><td colspan="2" style="text-align:right">Sub total</td><td class="c"><b>${off?'–':t}</b></td></tr>`;
+  body+=`<tr class="sec"><td colspan="${MAX_COLS+1}">${s.t}</td></tr>`;
+  s.items.forEach(item=>{
+   const nums=item[2].map(o=>o[0]).sort((a,b)=>a-b);
+   const cells=slots.map(rec=>{
+    if(!rec)return `<td class="c dim">${nums.join(' / ')}</td>`;
+    const v=rec.marks?rec.marks[item[0]]:null;
+    if(v==null)return `<td class="c"><span class="na">N/A</span></td>`;
+    const scale=nums.map(n=>n===v?`<span class="sel">${n}</span>`:n).join(' / ');
+    return `<td class="c">${scale}</td>`;
+   }).join('');
+   body+=`<tr><td>${item[1]}</td>${cells}</tr>`;
+  });
+  const subCells=slots.map(rec=>{
+   if(!rec)return `<td class="c">&nbsp;</td>`;
+   const off=(rec.on&&rec.on[s.id]===false)||s.items.every(i=>rec.marks[i[0]]==null);
+   if(off)return `<td class="c"><span class="na">–</span></td>`;
+   const t=s.items.reduce((sum,i)=>sum+(rec.marks[i[0]]??0),0);
+   return `<td class="c"><b>${t}</b></td>`;
+  }).join('');
+  body+=`<tr><td style="text-align:right"><b>Sub total</b></td>${subCells}</tr>`;
  });
+
+ const grandCells=slots.map(rec=>`<td class="c"><b>${rec?`${rec.total}/${rec.denom}`:'&nbsp;'}</b></td>`).join('');
+ const pctCells=slots.map(rec=>`<td class="c"><b>${rec?`${rec.pct}% · ${rec.grade}`:'&nbsp;'}</b></td>`).join('');
+ const nextCells=slots.map(rec=>`<td class="c">${rec?rec.next:'&nbsp;'}</td>`).join('');
+ const sigCells=slots.map(rec=>`<td class="c" style="height:18px;font-size:8px">${rec?phiName:'&nbsp;'}</td>`).join('');
+
+ const remRows=shown.filter(x=>x.remark).map(x=>`<tr><td style="width:75px">${x.date}</td><td>${esc(x.remark)}</td></tr>`).join('')
+  ||`<tr><td style="width:75px">&nbsp;</td><td>&nbsp;</td></tr>`;
+
  $('rep').innerHTML=`<div class="page"><h1>Food Premises Grading Form H 800 (revised 2022)</h1>
- <table class="hd"><tr><td>Category of the premise: <b>${r.cat}</b></td><td>Name of the premise: <b>${esc(r.name)}</b></td></tr>
- <tr><td colspan="2">Address of the premise: ${esc(r.addr)}</td></tr><tr><td>Name of the owner/manager: ${esc(r.owner)}</td><td>NIC number: ${esc(r.nic)}</td></tr>
- <tr><td colspan="2">Telephone: ${esc(r.tel)}</td></tr><tr><td colspan="2">Date: <b>${r.date}</b></td></tr></table>
- <table style="margin-top:6px"><tr><th>Item</th><th style="width:30%">Marks</th><th style="width:60px">Awarded</th></tr>${body}
- <tr class="sec"><td colspan="2" style="text-align:right">Grand total</td><td class="c">${r.total}/${r.denom}</td></tr>
- <tr class="sec"><td colspan="2" style="text-align:right">Percentage / Grade</td><td class="c">${r.pct}% · ${r.grade}</td></tr></table>
- <p><b>Grade ${r.grade} – ${g.name}.</b> Next inspection: <b>${r.next}</b> (once in ${g.months} month${g.months>1?'s':''}).</p>
- <p><b>Remark / advice:</b> ${esc(r.remark)||'&nbsp;'}</p>
- <div class="sig"><span>Signature of the PHI: ........................................ ${esc((window.H800_SET||{}).phi)}</span><span>Date: ${r.date}</span></div></div>
+ <table class="hd">
+  <tr><td style="width:45%">Category of the premise: <b>${r.cat}</b></td><td>Name of the premise: <b>${esc(r.name)}</b></td></tr>
+  <tr><td colspan="2">Address of the premise: ${esc(r.addr)}</td></tr>
+  <tr><td>Name of the owner/manager: ${esc(r.owner)}</td><td>NIC number: ${esc(r.nic)}</td></tr>
+  <tr><td>Telephone: ${esc(r.tel)}</td><td>PHI: ${phiName}</td></tr>
+ </table>
+ <table style="margin-top:4px">
+  <tr><th>Item / Inspection</th>${colHeads}</tr>
+  ${body}
+  <tr class="sec"><td style="text-align:right">Grand total</td>${grandCells}</tr>
+  <tr class="sec"><td style="text-align:right">Percentage / Grade</td>${pctCells}</tr>
+  <tr><td style="text-align:right">Next inspection due</td>${nextCells}</tr>
+  <tr><td style="text-align:right">Signature of the PHI</td>${sigCells}</tr>
+ </table>
+ <table class="rem">
+  <tr><th>Date</th><th>Remark / advice</th></tr>
+  ${remRows}
+ </table></div>
  <div class="page"><h1>Instructions on grading food premises using H800 (revised 2022)</h1>
  <table><tr><th>Grand total</th><th>Grade</th><th>Meaning</th><th>Inspection frequency</th></tr>${GRADES.map(x=>`<tr><td class="c">${rangeTxt(x.g)}</td><td class="c">${x.g}</td><td>${x.name}</td><td>Once in ${x.months} month${x.months>1?'s':''}</td></tr>`).join('')}</table>
  <p>Circle the relevant mark. Marks of items that do not apply are not added to the total and are reduced from the 100 to calculate the denominator. Final mark is calculated as a percentage. Fill the format in duplicate: 1st copy to the premise, 2nd copy kept in the H800 file of the PHI office.</p>
