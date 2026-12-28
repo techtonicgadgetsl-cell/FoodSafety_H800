@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Replace with the real staff e-mails before pasting into Firebase Console.
+    function staff() { return request.auth != null && request.auth.token.email in ['phi1@mail.com', 'phi2@mail.com']; }
+    match /h800_records/{id} { allow read, write: if staff(); }
+    match /h800_shops/{id}   { allow read, write: if staff(); }
+    match /h800_public/{id}  { allow read: if true; allow write: if staff(); }
+    match /h800_owner/{id}   { allow get: if true; allow list: if false; allow write: if staff(); }
+  }
+}
