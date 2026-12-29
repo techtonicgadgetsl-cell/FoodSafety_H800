@@ -13,6 +13,13 @@ thead th{padding-bottom:6px}
 .seg{display:inline-flex;background:#f1f5f9;border-radius:8px;padding:2px;font-size:12px}
 .seg button{padding:3px 10px;border-radius:6px;color:#475569;font-weight:500;transition:all .15s}
 .seg button.on{background:#fff;color:#0f766e;box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+.stat-btn{border-top:4px solid var(--ac,#0f766e)}
+.stat-btn:active{transform:scale(.98)}
+.ch h3{display:flex;align-items:center;gap:8px}
+.hero .avatar{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex:none}
+.hero .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600}
+.hero .pill b{font-size:13px}
+.hero .pill.warn{background:rgba(244,63,94,.85);border-color:rgba(255,255,255,.4)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#047857"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"></head>
 <body class="bg-slate-50 text-slate-800"><div id="nav"></div>
@@ -20,9 +27,15 @@ thead th{padding-bottom:6px}
 
  <!-- Hero -->
  <section class="hero">
-  <p class="text-xs uppercase tracking-wider opacity-80">Public Health Inspector</p>
-  <h1 id="hName" class="text-2xl font-bold">Welcome</h1>
-  <p id="hSub" class="text-sm opacity-90"></p>
+  <div class="flex items-center gap-3">
+   <div class="avatar" id="hAvatar">🍽️</div>
+   <div class="min-w-0">
+    <p class="text-xs uppercase tracking-wider opacity-80">Public Health Inspector</p>
+    <h1 id="hName" class="text-2xl font-bold leading-tight">Welcome</h1>
+    <p id="hSub" class="text-sm opacity-90"></p>
+   </div>
+  </div>
+  <div id="hPills" class="flex flex-wrap gap-2 mt-3"></div>
   <div class="flex flex-wrap gap-2 mt-3">
    <a href="inspection.html" class="btn-w">＋ New inspection</a>
    <a href="map.html" class="btn-g">🗺️ Map</a>
@@ -203,10 +216,10 @@ function catChart(){
 
 function render(){
  const L=latest(),tot=L.length||1;
- const st=(key,ic,bg,t,v,c,pct)=>`<button onclick="filterGrade('${key}',true)" class="card stat stat-btn p-3 flex flex-col gap-2 ${fGrade===key?'ring-on':''}">
+ const st=(key,ic,bg,t,v,c,pct)=>`<button onclick="filterGrade('${key}',true)" style="--ac:${c}" class="card stat stat-btn p-3 flex flex-col gap-2 ${fGrade===key?'ring-on':''}">
   <div class="flex items-center gap-3 w-full"><div class="ic" style="background:${bg};color:${c}">${ic}</div>
    <div class="min-w-0 flex-1"><p class="text-[11px] text-slate-500 truncate">${t}</p>
-    <div class="flex items-baseline gap-1.5"><p class="text-2xl font-bold" style="color:${c}">${v}</p>${pct!=null?`<span class="text-xs text-slate-400 font-medium">${pct}%</span>`:''}</div>
+    <div class="flex items-baseline gap-1.5"><p class="text-3xl font-extrabold leading-none" style="color:${c}">${v}</p>${pct!=null?`<span class="text-xs text-slate-400 font-medium">${pct}%</span>`:''}</div>
    </div></div>
   ${pct!=null?`<div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${c}"></div></div>`:`<div class="h-1.5 w-full bg-emerald-50 rounded-full"></div>`}
  </button>`;
@@ -244,7 +257,9 @@ boot('d',()=>{
  $('fCat').onchange=render;$('q').oninput=render;
  render();due();year();catChart();secHealth();if(FB_ON)$('pubAll').classList.remove('hidden');
  const S=window.H800_SET||{},L=latest(),ov=L.filter(r=>daysTo(r.next)<0).length,wk=L.filter(r=>{const d=daysTo(r.next);return d>=0&&d<=7}).length;
- $('hName').textContent=S.phi||'Welcome';$('hSub').textContent=(S.office?S.office+' · ':'')+`${L.length} premises · ${wk} due this week · ${ov} overdue`;
+ $('hName').textContent=S.phi||'Welcome';$('hSub').textContent=S.office||'';
+ $('hAvatar').textContent=(S.phi||'H').trim().charAt(0).toUpperCase();
+ $('hPills').innerHTML=`<span class="pill">🏪 <b>${L.length}</b> premises</span><span class="pill">⏰ <b>${wk}</b> due this week</span><span class="pill ${ov?'warn':''}">⚠️ <b>${ov}</b> overdue</span>`;
  if(ov)$('alertBar').innerHTML=`<div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-rose-800"><span>⚠️ <b>${ov} premise${ov>1?'s are':' is'} overdue</b> for re-inspection.</span><button onclick="jumpOverdue()" class="bg-rose-600 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-rose-700">View overdue →</button></div>`;
  if(!S.office&&!FB_ON)$('welcome').innerHTML='<div class="card p-4 border-amber-300"><b>👋 First time here?</b> Open <a class="text-emerald-700 underline" href="setup.html">Setup</a> to add your area name, Firebase and area GeoJSON – takes 2 minutes.</div>';
 });
