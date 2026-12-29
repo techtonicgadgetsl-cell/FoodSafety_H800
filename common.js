@@ -11,7 +11,7 @@ const GRADES=[
 ];
 const G=Object.fromEntries(GRADES.map(x=>[x.g,x]));
 const gradeOf=p=>GRADES.find(x=>p>=x.min).g;
-const rangeTxt=g=>`${G[g].min}–${G[g].max}%`;
+const rangeTxt=g=>g==='A'?'75–100%':g==='B'?'50–<75%':g==='C'?'25–<50%':'<25%';
 
 /* ---- Form definition (official H800 revised 2022) ---- */
 const YN5=[[5,'5 – Yes'],[0,'0 – No']];
@@ -45,8 +45,8 @@ const maxOf=i=>Math.max(...i[2].map(o=>o[0]));
 let recs=[];try{recs=JSON.parse(localStorage.getItem('h800_records_v2'))||[]}catch(e){}
 const persist=()=>{try{localStorage.setItem('h800_records_v2',JSON.stringify(recs))}catch(e){}};
 const pk=r=>(r.name+'|'+(r.addr||'')).toLowerCase();
-const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x.toISOString().slice(0,10)};
-const today=()=>new Date().toISOString().slice(0,10);
+const addMonths=(d,m)=>{const[y,mo,da]=d.split('-').map(Number);const t=new Date(y,mo-1+m,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();const x=new Date(t.getFullYear(),t.getMonth(),Math.min(da,last));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const today=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const latest=()=>{const m=new Map();recs.forEach(r=>{const k=pk(r);if(!m.has(k)||m.get(k).date<r.date)m.set(k,r)});return [...m.values()]};
 
 /* ---- Area GeoJSON: geo-data.js first, else saved once in IndexedDB ---- */
@@ -173,7 +173,7 @@ let auth=null,db=null;
 if(FB_ON){firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore()}
 const COL='h800_records';
 const saveRec=async r=>{persist();if(FB_ON)await db.collection(COL).doc(String(r.id)).set(r)};
-const delRec=async id=>{recs=recs.filter(x=>x.id!==id);persist();if(FB_ON)await db.collection(COL).doc(String(id)).delete()};
+const delRec=async id=>{const old=recs.find(x=>x.id===id),sid=old?sidOf(old):null;recs=recs.filter(x=>x.id!==id);persist();if(!FB_ON)return;await db.collection(COL).doc(String(id)).delete();if(!sid)return;if(shopRecs(sid).length){await publishShop(sid)}else{await db.collection('h800_public').doc(sid).delete();const s=await db.collection('h800_shops').doc(sid).get();if(s.exists&&s.data().code)await db.collection('h800_owner').doc(sid+'_'+s.data().code).delete()}};
 function loginUI(){return new Promise(res=>{
  const d=document.createElement('div');d.className='fixed inset-0 bg-slate-900/80 z-[5000] flex items-center justify-center p-3';
  d.innerHTML=`<div class="bg-white rounded-xl p-5 w-full max-w-sm space-y-3"><h2 class="font-bold text-lg">H800 – Staff login</h2>

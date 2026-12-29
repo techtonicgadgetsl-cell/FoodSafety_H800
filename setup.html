@@ -40,7 +40,7 @@
 <script src="geo-data.js"></script>
 <script src="common.js"></script>
 <script>
-nav('s');
+nav('s');if(FB_ON)document.querySelector('main').style.display='none';
 const KEYS=['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId'];
 const parseCfg=t=>{const o={};KEYS.forEach(k=>{const m=t.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1]});return o};
 const getSet=()=>{try{return JSON.parse(localStorage.getItem('h800_settings'))||{}}catch(e){return {}}};
@@ -96,5 +96,5 @@ function dlCfg(){const s=getSet(),D={phi:s.phi||'',office:s.office||'',appUrl:s.
 const m={};['phi','office','appUrl'].forEach(k=>m[k]=s[k]||D[k]||'');m.firebase=(s.firebase&&s.firebase.apiKey)?s.firebase:(D.firebase||{});m.emails=s.emails||[];
 window.H800_SET=m;window.FIREBASE_CONFIG=m.firebase;window.APP_URL=m.appUrl;})();`)}
 async function dlGeo(){const g=await getGeo();if(!g){alert('Add the area GeoJSON first (section 3).');return}dl('geo-data.js','window.AREA_GEOJSON = '+JSON.stringify(g)+';')}
-fill();
+(async()=>{if(FB_ON){await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});if(!auth.currentUser)await loginUI();document.querySelector('main').style.display=''}fill()})();
 </script></body></html>

@@ -51,7 +51,7 @@ function build(){
    <span class="text-xs">Marks: <b id="sub_${s.id}"></b></span><button type="button" id="tg_${s.id}" onclick="ON['${s.id}']=!ON['${s.id}'];recalc()" class="px-3 py-1 rounded-full text-xs font-bold"></button></div>
   <p id="off_${s.id}" class="hidden text-sm text-slate-500 p-3 text-center">Section switched OFF – not inspected, excluded from the score.</p>
   <div id="body_${s.id}">${s.na?`<label class="block text-xs p-2 mb-2 rounded bg-amber-50"><input type="checkbox" id="na_${s.id}" onchange="recalc()"> Not applicable: ${s.na.l}</label>`:''}
-  <div class="grid md:grid-cols-2 gap-3">${s.items.map(i=>`<div class="text-xs" id="w_${i[0]}"><div class="font-medium mb-1">${i[1]}</div><input type="hidden" id="m_${i[0]}" value="${i[2][0][0]}"><div id="b_${i[0]}" class="grid gap-1.5 ${i[2].length==2?'grid-cols-2':'grid-cols-1'}">${i[2].map(o=>`<button type="button" data-v="${o[0]}" onclick="pick('${i[0]}',${o[0]})" class="opt border rounded-lg px-2 py-2 text-sm text-left leading-snug">${o[1]}</button>`).join('')}</div></div>`).join('')}</div></div></div>`).join('')+
+  <div class="grid md:grid-cols-2 gap-3">${s.items.map(i=>`<div class="text-xs" id="w_${i[0]}"><div class="font-medium mb-1">${i[1]}</div><input type="hidden" id="m_${i[0]}" value=""><div id="b_${i[0]}" class="grid gap-1.5 ${i[2].length==2?'grid-cols-2':'grid-cols-1'}">${i[2].map(o=>`<button type="button" data-v="${o[0]}" onclick="pick('${i[0]}',${o[0]})" class="opt border rounded-lg px-2 py-2 text-sm text-left leading-snug">${o[1]}</button>`).join('')}</div></div>`).join('')}</div></div></div>`).join('')+
  `<div id="st_final" class="hidden space-y-3"><label class="text-xs block">Remark / advice<textarea id="f_rem" rows="3" class="w-full border rounded p-2 text-sm"></textarea></label></div>`;
 }
 let tmp=null;
@@ -76,16 +76,16 @@ function paint(id){
   b.className='opt border rounded-lg px-2 py-2 text-sm text-left leading-snug '+(on?c+' text-white font-semibold':'bg-white text-slate-700 hover:bg-slate-50')})}
 function pick(id,v){$('m_'+id).value=v;paint(id);recalc()}
 function recalc(){
- const marks={},na={},subs={};let total=0,denom=0,n=0;
+ const marks={},na={},subs={};let total=0,denom=0,n=0,missing=0;
  SECS.forEach(s=>{const on=ON[s.id];na[s.id]=!!(s.na&&$('na_'+s.id).checked);let t=0,m=0;if(on)n++;
   s.items.forEach(i=>{const act=on&&!(na[s.id]&&s.na.keys.includes(i[0]));$('w_'+i[0]).classList.toggle('dim',!act);
-   if(act){const v=+$('m_'+i[0]).value;marks[i[0]]=v;t+=v;m+=maxOf(i)}else marks[i[0]]=null});
+   if(act){const raw=$('m_'+i[0]).value;if(raw===''){marks[i[0]]=null;missing++}else{const v=+raw;marks[i[0]]=v;t+=v}m+=maxOf(i)}else marks[i[0]]=null});
   subs[s.id]={t,m,on};total+=t;denom+=m;$('sub_'+s.id).textContent=on?`${t}/${m}`:'off';
   $('body_'+s.id).classList.toggle('hidden',!on);$('off_'+s.id).classList.toggle('hidden',on);
   const b=$('tg_'+s.id);b.textContent=on?'Section ON':'Section OFF';b.className='px-3 py-1 rounded-full text-xs font-bold '+(on?'bg-emerald-600 text-white':'bg-slate-300 text-slate-700')});
  const pct=denom>0?total/denom*100:0,grade=gradeOf(pct);
- $('live').innerHTML=denom?`${total}/${denom} = ${pct.toFixed(1)}% <span class="ml-1 px-2 py-0.5 rounded-full ${G[grade].cls}">Grade ${grade}</span>`:'No section ON';
- return {marks,na,subs,total,denom,pct,grade};
+ $('live').innerHTML=denom?`${total}/${denom} = ${pct.toFixed(1)}% <span class="ml-1 px-2 py-0.5 rounded-full ${G[grade].cls}">Grade ${grade}</span>`+(missing?` <span class="text-rose-600">⚠️ ${missing} item(s) not marked</span>`:''):'No section ON';
+ return {marks,na,subs,total,denom,pct,grade,missing};
 }
 function go(i){
  step=i;STEPS.forEach((k,j)=>$('st_'+k).classList.toggle('hidden',j!==i));
@@ -104,18 +104,22 @@ function openWiz(i){$('wiz').classList.remove('hidden');go(i)}
 function closeWiz(){if(confirm('Close the inspection? Unsaved marks will be lost.'))$('wiz').classList.add('hidden')}
 function reset(){
  ['f_name','f_addr','f_owner','f_nic','f_tel','f_rem'].forEach(i=>$(i).value='');$('f_date').value=today();
- SECS.forEach(s=>{ON[s.id]=true;if(s.na)$('na_'+s.id).checked=false;s.items.forEach(i=>{$('m_'+i[0]).value=i[2][0][0];paint(i[0])})});chosen=null;mark(null);updLoc();recalc();
+ SECS.forEach(s=>{ON[s.id]=true;if(s.na)$('na_'+s.id).checked=false;s.items.forEach(i=>{$('m_'+i[0]).value='';paint(i[0])})});chosen=null;mark(null);updLoc();recalc();
 }
 async function finish(){
  const r=recalc();if(!r.denom){alert('Switch at least one section ON.');return}
+ if(r.missing){alert(r.missing+' item(s) are not marked yet. Please mark every item in the sections that are ON (or switch a section OFF if it was not inspected).');return}
+ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const sim=latest().find(x=>norm(x.name)===norm($('f_name').value)&&pk(x)!==pk({name:$('f_name').value.trim(),addr:$('f_addr').value.trim()}));
+ if(sim&&confirm('A similar premise already exists:\n'+sim.name+' — '+(sim.addr||'')+'\n\nUse that premise (keep its history and QR code)?\nOK = use existing premise, Cancel = create a new premise.')){$('f_name').value=sim.name;$('f_addr').value=sim.addr||''}
  if(!chosen){alert('Premise location is required (first step).');go(0);return}
- const date=$('f_date').value||today(),rec={id:Date.now(),name:$('f_name').value.trim(),addr:$('f_addr').value.trim(),owner:$('f_owner').value.trim(),nic:$('f_nic').value.trim(),tel:$('f_tel').value.trim(),cat:$('f_cat').value,date,
+ const date=$('f_date').value||today();if(date>today()){alert('Inspection date cannot be in the future.');return}const rec={id:Date.now(),name:$('f_name').value.trim(),addr:$('f_addr').value.trim(),owner:$('f_owner').value.trim(),nic:$('f_nic').value.trim(),tel:$('f_tel').value.trim(),cat:$('f_cat').value,date,
   marks:r.marks,na:r.na,on:{...ON},subs:r.subs,total:r.total,denom:r.denom,pct:+r.pct.toFixed(1),grade:r.grade,
   next:addMonths(date,G[r.grade].months),remark:$('f_rem').value.trim(),lat:chosen?chosen.lat:null,lng:chosen?chosen.lng:null};
  try{recs.unshift(rec);await saveRec(rec)}catch(e){alert('Could not save: '+e.message);return}
- try{await publishShop(sidOf(rec))}catch(e){console.warn('publish failed',e)}
+ let pubErr='';try{await publishShop(sidOf(rec))}catch(e){pubErr=e.message||String(e)}
  $('wiz').classList.add('hidden');const g=G[rec.grade];
- $('resBody').innerHTML=`<p class="text-emerald-600 font-bold">✔ Inspection saved</p><h3 class="font-bold text-lg">${esc(rec.name)}</h3>
+ $('resBody').innerHTML=`<p class="text-emerald-600 font-bold">✔ Inspection saved</p>${pubErr?'<p class="text-rose-600 text-sm">⚠️ Saved, but the QR / public page was NOT updated: '+esc(pubErr)+'</p>':''}<h3 class="font-bold text-lg">${esc(rec.name)}</h3>
   <p class="text-sm text-slate-500">${rec.date}</p><p class="text-3xl font-bold">${rec.total}/${rec.denom} = ${rec.pct}%</p>
   <p><span class="px-4 py-1 rounded-full text-xl font-bold ${g.cls}">Grade ${rec.grade}</span></p><p class="text-sm">${g.name} (${rangeTxt(rec.grade)})</p>
   <p class="text-sm">Next visit: <b>${rec.next}</b> (every ${g.months} month${g.months>1?'s':''})</p>
