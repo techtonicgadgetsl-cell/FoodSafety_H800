@@ -252,3 +252,6 @@ function nav(a){
  <div class="md:hidden">${so}</div></div></header>
  <div class="bnav">${L.map(l=>`<a href="${l[0]}" class="${a===l[3]?'on':''}"><span>${l[1]}</span>${l[2]}</a>`).join('')}</div>`;
 }
+
+/* ---- PWA: offline app shell ---- */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
